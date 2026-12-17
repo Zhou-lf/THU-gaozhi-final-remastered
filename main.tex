@@ -1,0 +1,391 @@
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage[fleqn]{amsmath}
+\usepackage{ctex}
+\usepackage{gensymb}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{array}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{lmodern}
+\usepackage{tabularx}
+\usepackage{pesmath}
+\usepackage{fancyhdr}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\graphicspath{{images/}}
+ 
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{2024\\Jan 15}
+\chead{复习时的问题}
+\lhead{高等数值分析(贾仲孝)}
+\rfoot{Page \thepage}
+ 
+\newcounter{problem}
+\newcommand{\problem}{%
+    \stepcounter{problem}%
+    \noindent\textbf{\theproblem.}%
+}
+% \cong
+% \seg{}
+% \angle
+% \triangle
+% \ray{}
+% \circle{}
+% \ncong
+% \para
+% \npara
+% \perp
+% \nperp
+% \congsegs{}{}
+% \congangles{}{}
+% \congtriangles{}{}
+% \ncongsegs{}{}
+% \ncongangles{}{}
+% \ncongtriangles{}{}
+% \parasegs{}{}
+% \pararays{}{}
+% \paralines{}{}
+% \nparasegs{}{}
+% \npararays{}{}
+% \nparalines{}{}
+% \nparasegs{}{}
+% \npararays{}{}
+% \nparalines{}{}
+% \perpsegs{}{}
+% \perprays{}{}
+% \perplines{}{}
+% \nperpsegs{}{}
+% \nperprays{}{}
+% \nperplines{}{}
+
+
+% \begin{tabularx}{\linewidth}{l p{0.4\linewidth} | l X l X}
+%   \multicolumn{2}{c |}{Statements}&\multicolumn{2}{c}{Reasons}\\
+%   \hline
+  
+%   \hline
+%   \multicolumn{2}{c |}{}&\multicolumn{2}{c}{QDE}
+% \end{tabularx}
+
+
+\begin{document}
+\begin{flushleft}
+这份笔记是笔者在复习期间对网上部分证明题的重新整理，剩余的计算题（GS/Givens/Householder变换作QR分解、Larange插值、最佳平方逼近等）以及必考背诵题（Arnoldi以及精化Arnoldi算法+收敛性$~$贾氏定理）可参考网络资料，即便网络上可参考的考试题目截止到13年左右，但笔者考试过程中发现23秋的题目并没有什么改动。\textbf{在此要十分感谢前辈们提供的复习资料}：\\
+
+精仪系曹哲(2008-2012):
+\url{https://www.docin.com/p-1447908920.html?docfrom=rrela}\\
+二中哥：\url{https://www.docin.com/p-2168258221.html?docfrom=rrela}\\
+历年考题(2003-2013):
+\url{https://wenku.baidu.com/view/e9bd251b76a20029bc642d00.html?_wkts_=1707026717628&bdQuery=%E8%B4%BE%E4%BB%B2%E5%AD%9D%E8%80%83%E8%AF%95&needWelcomeRecommand=1}\\
+希望今后选修这门课的伙伴们可以不断为这份笔记填补，形成一个较为完整的复习资料.
+
+$~$
+
+\problem$A$矩阵是可对角化的，初值$x_0=0$,用GMRES和MINRES算法（当然也可以问Lanczos/Arnoldi）\\
+（1）求证$A$有$k$个不同特征值时，算法\textbf{至多}$k$步收敛\\
+（2）矩阵$A$有$n$个不同的特征值，$b$可以表示成$k$个线性无关的特征向量的组合，求证算法$k$步收敛\\
+
+
+答：\\
+(1)(仅适合MINRES/GMRES且体现不出\textbf{至多})
+$$
+\begin{aligned}
+\left\|r_k\right\| & =\left\|b-A x_k\right\|=\left\|r_0-A z_m\right\| \\
+& =\left\|\left(I-A q_k(A)\right) r_0\right\| \\
+& =\min _{p \in P_k p(0)=1}\left\|p(A) r_0\right\|=\min _{p \in P_k p(0)=1}\left\|X p(\Lambda) X^{-1} r_0\right\| \\
+& \leqslant \min _{p \in P_k p(0)=1} \kappa(X)\left\|r_0\right\|\|p(\Lambda)\|=\kappa(X)\left\|r_0\right\|\min _{p \in P_k p(0)=1} \max _{i=1,2, \ldots} \left\|p\left(\Lambda_i\right)\right\|
+\end{aligned}
+$$
+此时取$p(t)=\dfrac{\prod_{i=1}^k\left(t-\lambda_i\right)}{(-1)^k \prod_{i=1}^k \lambda_i}$,则$\max _{i=1,2, \ldots} \left\|p\left(\Lambda_i\right)\right\|=0$,即$||r_k||=0$\\
+$~$\\
+
+
+\textbf{从解空间的维数角度看(适合Lanczos/Arnoldi/MINRES/GMRES)：}\\
+因为$A$可以对角化，并且由k个不同的特征值，因此$r_0$可表示为$r_0=\sum_{i=1}^k{\sum_{m=1}^{m_i}{c_{im}x_i^{\left( m \right)}}=\sum_{i=1}^k{\beta _i\tilde{x}_i}}$，其中$x_i^{(m)}$为$\lambda_i$对应的特征向量，$m_i$为其代数重数。
+$$
+\begin{aligned}
+& z_m \in \kappa\left(A, r_0, m\right) \\
+&\left(r_0, A r_0, \cdots, A^{m-1} r_0\right)=\left(\tilde{x}_1, \cdots, \tilde{x}_k\right)\left(\begin{array}{cccc}
+\beta_1 & \beta_1 \lambda_1 &  & \beta_1 \lambda_1{ }^{m-1} \\
+\vdots & \vdots & \cdots & \vdots \\
+\beta_k & \beta_k \lambda_k &  & \beta_k \lambda_k{ }^{m-1}
+\end{array}\right)_{k\times m} \\
+& \operatorname{dim} \kappa\left(A, r_0, m\right) \leqslant \min \{m, k\} \Rightarrow m \geqslant k: \operatorname{dim} \kappa\left(A, r_0, m\right)=k~~(\textbf{子空间维数不再扩充了}) \\
+& r_k=r_0-A z_k \in \kappa\left(A, r_0, k+1\right) \\
+& \text { CG Lanczos Arnoldi }: r_k \perp \kappa\left(A, r_0, k\right) \Rightarrow r_k= 0 \\
+& \text { MINRES GMRES }: r_k \perp A\kappa\left(A, r_0, k\right) \Rightarrow r_k= 0
+\end{aligned}
+$$
+\textbf{以上推导基于$\beta_i\ne0$,第$k$步刚好收敛.当$\beta$有等于零成份时，子空间进一步缩小，m<k步就收敛.}\\
+
+$~$\\
+
+(2)(仅适合MINRES/GMRES)此时可取$r_0=\sum_{i=1}^{n}\beta_i x_i=Xy,y=(\beta_1,\cdots,\beta_k,\cdots,0,0)^T$
+$$
+\begin{aligned}
+\left\|r_k\right\| & =\left\|b-A x_k\right\|=\left\|r_0-A z_m\right\| \\
+& =\left\|\left(I-A q_k(A)\right) r_0\right\| \\
+& =\min _{p \in P_k p(0)=1}\left\|p(A) r_0\right\|=\min _{p \in P_k p(0)=1}\left\|X p(\Lambda) X^{-1} X y\right\| \\
+& \leqslant \min _{p \in P_k p(0)=1}\|X\|\|y\|\|p(\Lambda)\|=\|X\|\|y\| \min _{p \in P_k p(0)=1} \max _{i=1,2, \ldots}\left\|p\left(\Lambda_i\right)\right\|
+\end{aligned}
+$$
+此时取$p(t)=\dfrac{\prod_{i=1}^k\left(t-\lambda_i\right)}{(-1)^k \prod_{i=1}^k \lambda_i}$,则$\max _{i=1,2, \ldots} \left\|p\left(\Lambda_i\right)\right\|=0$,即$||r_k||=0$\\
+$~$\\
+
+\textbf{从解空间维数的角度看(适合Lanczos/Arnoldi/MINRES/GMRES)：}
+$$
+\begin{aligned}
+& z_m \in \kappa\left(A, r_0, m\right) \\
+&\left(r_0, A r_0, \cdots, A^{m-1} r_0\right)=\left(x_1, \cdots, x_k\right)\left(\begin{array}{cccc}
+\beta_1 & \beta_1 \lambda_1 &  & \beta_1 \lambda_1{ }^{m-1} \\
+\vdots & \vdots & \cdots & \vdots \\
+\beta_k & \beta_k \lambda_k &  & \beta_k \lambda_k{ }^{m-1}
+\end{array}\right) \\
+& \operatorname{dim} \kappa\left(A, r_0, m\right) \leqslant \min \{m, k\} \Rightarrow m \geqslant k: \operatorname{dim} \kappa\left(A, r_0, m\right)=k~~(\text{子空间维数不再扩充了})\\
+& r_k=r_0-A z_k \in \kappa\left(A, r_0, k+1\right) \\
+& \text { CG Lanczos Arnoldi }: r_k \perp \kappa\left(A, r_0, k\right) \Rightarrow r_k= 0 \\
+& \text { MINRES GMRES }: r_k \perp A\kappa\left(A, r_0, k\right) \Rightarrow r_k= 0
+\end{aligned}
+$$
+
+$~$
+
+\problem 当$A=I-B B^{T}$ 时， $R(B)=p$ 用CG算法解 $A x=b $\textbf{最多}几步收敛?
+
+答：
+$R(B)=R(B^T)=R(BB^T)=R(B^TB)=p$,$BB^T$可对角化\\
+$$
+BB^T=X\left( \begin{matrix}
+	\sigma _1&		&		&		\\
+	&		\ddots&		&		\\
+	&		&		\sigma _p&		\\
+	&		&		&		\textbf{0}\\
+\end{matrix} \right) X^{-1},I-BB^T=X\left( \begin{matrix}
+	1-\sigma _1&		&		&		\\
+	&		\ddots&		&		\\
+	&		&		1-\sigma _p&		\\
+	&		&		&		\textbf{I}\\
+\end{matrix} \right) X^{-1}
+$$
+因此$A$\textbf{最多}有$p+1$个不同的特征值，根据上题的结论，至多$p+1$步收敛.\\
+$~$
+
+
+\problem 给定单位长度向量 $q_1$, 假设 $q_1, A q_1, \ldots, A^{m-1} q_1$ 线性无关, $\left\{q_1, q_2, \ldots, q_m\right\}$ 是 Arnoldi 过程构造出来的标准正交向量,证明\\
+（1）$\operatorname{span}\left(q_1, q_2, \cdots, q_k\right)=\kappa_k\left(q_1, A\right), k=1,2, \cdots, m$.\\
+（2）Arnoldi 过程在第 $m$ 步中断的充分必要条件是 $q_1, A q_1, \ldots, A^{m} q_1$ 线性相关.\\
+
+证明：\\
+(1)使用归纳法：\\
+当k=1时 $h_{21}q_2=-Aq_1+h_{11}q_1\Rightarrow q_2\in span\{q_1,Aq_1\} \Rightarrow\{q_1,q_2\}=\kappa(q_1,A,2)$\\
+假设当k=m时$span\{q_1,\cdots,q_m\}=\kappa(q_1,A,m)$成立\\
+当k=m+1时，第m+1步Arnoldi过程有：$h_{m+1,m}q_{m+1}=-Aq_m+Q_m H[:m,m]$\\
+$\Rightarrow q_{m+1}\in span\{q_1,\cdots,q_m,Aq_m\}\Rightarrow$
+$span\{q_1,\cdots,q_{m+1}\}=\kappa(q_1,A,m+1)$\\
+
+
+(2)\\
+充分性：当第m步Arnodli过程中断，即$h_{m+1m}q_{m+1}=0$
+$$
+\begin{aligned}
+&Aq_m=A\left( q_1,\cdots ,A^{m-1}q_1 \right) \left( \begin{array}{c}
+	y_1\\
+	\vdots\\
+	y_m\\
+\end{array} \right) =0+\left( q_1,\cdots q_m \right) \left( \begin{array}{c}
+	h_{1m}\\
+	\vdots\\
+	h_{mm}\\
+\end{array} \right) =\left( q_1,\cdots ,A^{m-1}q_1 \right) \left( \begin{array}{c}
+	\beta _1\\
+	\vdots\\
+	\beta _2\\
+\end{array} \right) \\
+&\Rightarrow \left( q_1,\cdots ,A^mq_1 \right) \left( \begin{array}{c}
+	\gamma _1\\
+	\vdots\\
+	\gamma _{m+1}\\
+\end{array} \right) =0(\text{子空间线性相关})
+\end{aligned}
+$$
+
+必要性：当$q_1, A q_1, \ldots, A^{m} q_1$ 线性相关，则有$\kappa(q_1,A,m+1)=\kappa(q_1,A,m)$
+$$
+\begin{aligned}
+	&h_{m+1m}q_{m+1}=-Aq_m+Q_mH\left[ :m,m \right] \quad q_{m+1}\bot \kappa(q_1,A,m)\\
+	&\Rightarrow h_{m+1m}q_{m+1}\in \kappa(q_1,A,m+1)  =\kappa(q_1,A,m) \\
+	&\Rightarrow h_{m+1m}q_{m+1}=0 (\text{过程中断})\\
+\end{aligned}
+$$
+
+
+\problem (误差2范数最小下的一种算法)\\
+迭代格式 $x_{k+1}=x_k+\alpha* d_k$, 其中 $d_k$ 为搜索方向\\
+(1) 求步长$\alpha$, 使得 $||x^*-x_{k+1}||_2$ 极小\\
+(2) 证明$x^*-x_{k+1}$与$d_k$正交\\
+(2) 若$d_k=r_k=b-x_k$算法是否收敛？\\
+证明:\\
+(1)$$
+||x^*-x_{k+1}||=||e_k-\alpha d_k||=e_k^Te_k-2\alpha \left( e_k,d_k \right) +\alpha ^2\left( d_k,d_k \right)\
+$$
+$$
+\Rightarrow \alpha =\left( e_k,d_k \right) /\left( d_k,d_k \right) 
+$$
+(2)
+$$
+\left( x^*-x_{k+1},d_k \right) =\left( e_k,d_k \right) -\alpha \left( d_k,d_k \right) =0
+$$
+
+(3)
+$$
+\text{（讲义P18-P19）}
+\begin{aligned}
+\left\|x_{k+1}-x^*\right\|_2 & =\left\|e_{k+1}\right\|_2=\left\|e_k+\alpha d_k\right\|_2=\left\|e_k+\alpha r_k\right\|_2 \\
+& =\left\|(I+\alpha A) e_k\right\| \leqslant \max \left\|p(A) e_k\right\| \\
+& \leqslant \max _{1 \leq i \leq n}\left\|p\left(\lambda_i\right) e_k\right\|_2 ....\text{不写了}
+\end{aligned}
+$$
+
+\problem (第三次作业第2题)\\
+求证: 考虑线性方程组 $A x=b$, 其中 $A$ 是对称正定矩阵. 取 $K=L=$ $\operatorname{Span}(r, A r)$. 用 (Galerkin 方法求解, 其中 $r$ 是上一步的残余向量.\\
+(a)用 $r$ 和满足 $(r, A p)=0$ 的 $p$ 向量构成 $K$ 中的一组基. 给出计算 $p$ 的公式.\\
+(b) 写出从 $x_0$ 到 $x_1$ 的计算公式.\\
+(c) 该算法收敛吗?\\
+$~$
+
+解.\\
+(a)设 $p=r+\alpha A r,(r, A p)=0$ 等价于 $(A r, p)=0$. 解得 $\alpha=$ $-(A r, r) /(A r, A r)$.\\
+
+(b)设 $x_1=x_0+\beta_1 r+\beta_2 p$, 那么 $r_1=r-\beta_1 A r-\beta_2 A p$, 再由 Galerkin 原理, 有 $\left(r_1, r\right)=\left(r_1, p\right)=0$, 解得
+$$
+\beta_1=(r, r) /(A r, r), \quad \beta_2=(r, p) /(A p, p) .
+$$
+(c)该算法可描述为:\\
+(1) 选初始 $x_0 \in \mathbf{R}^{\mathbf{n}}$, 计算初始残差 $r_0=b-A x_0, \varepsilon>0$ 为停机准则;
+(2) 对 $k=0,1,2, \ldots$ 直到 $\left\|r_k\right\|<\varepsilon$
+
+$$
+\begin{aligned}
+\alpha_k & =-\frac{\left(r_k, A r_k\right)}{\left(A r_k, A r_k\right)} ; \\
+p_k & =r_k+\alpha A r_k ; \\
+\beta_k & =\frac{\left(r_k, r_k\right)}{\left(A r_k, r_k\right)} ; \\
+\gamma_k & =\frac{\left(r_k, p_k\right)}{\left(A p_k, p_k\right)} ; \\
+r_{k+1} & =r_k-\beta_k A r_k-\gamma_k A p_k ; \\
+x_{k+1} & =x_k+\beta_k r_k+\gamma_k p_k .
+\end{aligned}
+$$
+
+此算法本质上是由 CG 迭代一步就重启得到的, 所以是收敛的, 下面给出证法.
+设用此算法得到的 $x_{k+1}=x_k+\bar{p}_1(A) r_k$, 那么
+$$
+\begin{aligned}
+\left\|e_{k+1}\right\|_A & =\min _{p_1 \in P_1}\left\|e_k+p_1(A) r_k\right\|_A \leq\left\|e_k+\bar{p}_1(A) r_k\right\|_A=\left\|e_k-\bar{p}_1(A) A e_k\right\|_A \\
+& \leq \max _{1 \leq i \leq n}\left|\tilde{p}\left(\lambda_i\right)\right|\left\|e_k\right\|_A
+\end{aligned}
+$$
+
+其中 $0<\lambda_1 \leq \ldots \leq \lambda_n$ 为 $A$ 的特征值, $\tilde{p}(t)=1-t \bar{p}_1(t)$ 是过 $(0,1)$ 点的二次多项式. 当 $\tilde{p}$ 满足 $\tilde{p}\left(\lambda_1\right)=\tilde{p}\left(\lambda_n\right)=-\tilde{p}\left(\frac{\lambda_1+\lambda_n}{2}\right)$ 时可使 $\max _{1 \leq i \leq n}\left|\tilde{p}\left(\lambda_i\right)\right|$ 达到最小. 经计算可得
+$$
+\min _{\tilde{p}} \max _{1 \leq i \leq n}\left|\tilde{p}\left(\lambda_i\right)\right| \leq \frac{\left(\lambda_1-\lambda_n\right)^2}{\left(\lambda_1-\lambda_n\right)^2+8 \lambda_1 \lambda_n}<1
+$$
+
+故若令 $\kappa=\lambda_1 / \lambda_n$, 则
+$$
+\left\|e_{k+1}\right\|_A \leq \frac{(\kappa-1)^2}{\kappa^2+6 \kappa+1}\left\|e_k\right\|_A,
+$$
+方法收敛
+
+\problem (幂法的收敛性)\\
+(1)对于一般的$A$而言使用幂法$|\rho -\lambda _1|=o(\varepsilon) $\\
+(2)如果A实对称(课上讲是正规矩阵)则$\sin\angle(x_1,v_k)=o(\varepsilon);|\rho -\lambda _1|=o(\varepsilon^2) $
+
+证明:\\
+(1)对于一般的A而言（讲义P78）\\
+$v_k=\alpha_0 x_1+X_2\left(\frac{B}{\lambda_1}\right)^k w_0$，其中$\alpha_0^2+||\left(\frac{B}{\lambda_1}\right)^k w_0||^2=1$
+$$
+\begin{aligned}
+& \left|\rho\left(v_k\right)-\lambda_1\right|=\left|\left(\alpha_0 x_1+X_2\left(\frac{B}{\lambda_1}\right)^k w_0\right)^T A\left(\alpha_0 x_1+X_2\left(\frac{B}{\lambda_1}\right)^k w_0\right)-\lambda_1\right| \\
+& =\left|\left(\alpha_0^2-1\right) \lambda_1+\alpha_0\left(X_2\left(\frac{B}{\lambda_1}\right)^k w_0\right)^T A x_1+\alpha_0 x_1^T A\left(X_2\left(\frac{B}{\lambda_1}\right)^k w_0\right)+\left(X_2\left(\frac{B}{\lambda_1}\right)^k w_0\right)^T A\left(X_2\left(\frac{B}{\lambda_1}\right)^k w_0\right)\right| \\
+& =\left|\left\|\left(\frac{B}{\lambda_1}\right)^k w_0\right\|^2 \lambda_1+\alpha_0\left(\left(\frac{B}{\lambda_1}\right)^k w_0\right)^T X_2^T A x_1+\alpha_0 x_1^T A X_2\left(\left(\frac{B}{\lambda_1}\right)^k w_0\right)+\left(\left(\frac{B}{\lambda_1}\right)^k w_0\right)^T X_2^T A X_2\left(\left(\frac{B}{\lambda_1}\right)^k w_0\right)\right| \\
+& \leqslant\left\|\left(\frac{B}{\lambda_1}\right)^k\right\|^2\left(\lambda_1|| w_0\|+\| X_2^T A X_2 \|\right)+\left\|\left(\frac{B}{\lambda_1}\right)^k\right\|\left(\alpha_0\left\|w_0^T X_2^T A x_1\right\|+\alpha_0\left\|x_1^T A X_2\right\|\left\| w_0\right\|\right) \\
+& \leqslant o\left[\left(\frac{\lambda_2}{\lambda_1}\right)^k\right]
+\end{aligned}
+$$
+(2)对于实对称阵$A$\\
+可以给出类似（1）粗犷的证明
+
+下面给出《矩阵计算》P363的证明.
+$$
+\begin{aligned}
+v_0 & =\sum_i \alpha_i x_i ~~~\cos \left(\theta_0\right)=\cos \angle\left(x_1, v_0\right)=\alpha_1 \\
+\sin ^2 \angle\left(x_1, v_k\right) & =1-\cos ^2 \angle\left(x_1, v_k\right) \\
+& =1-\left(\frac{x_1{ }^T A^k \sum_i \alpha_i x_i}{\left\|A^k \sum_i \alpha_i x_i\right\|}\right)^2 \\
+& =1-\frac{\alpha_1{ }^2 \lambda_1^{2 k}}{\sum_i \alpha_i{ }^2 \lambda_i{ }^{2 k}}=\frac{\sum_{i=2}^n \alpha_i{ }^2 \lambda_i{ }^{2 k}}{\sum_{i=1}^n \alpha_i{ }^2 \lambda_i{ }^{2 k}} \leqslant \frac{1}{\alpha_1{ }^2} \frac{\sum_{i=2}^n \alpha_i{ }^2 \lambda_i^{2 k}}{\lambda_1{ }^{2 k}} \\
+& \leqslant \frac{1}{\alpha_1^2} \frac{\left(\sum_{i=2}^n \alpha_i^2\right) \lambda_2^{2 k}}{\lambda_1^{2 k}}=\frac{1-\alpha_1{ }^2}{\alpha_1^2}\left(\frac{\lambda_2}{\lambda_1}\right)^{2 k}=\tan ^2\left(\theta_0\right)\left(\frac{\lambda_2}{\lambda_1}\right)^{2 k}
+\end{aligned}
+$$
+$$
+\begin{aligned}
+\left|\rho\left(v_k\right)-\lambda_1\right| & =\left|\frac{v_0{ }^T A^{2 k+1} v_0}{v_0^T A^{2 k} v_0}-\lambda_1\right|=\left|\frac{\sum_{i=1}^n \alpha_i{ }^2 \lambda_i{ }^{2 k+1}}{\sum_{i=1}^n \alpha_i{ }^2 \lambda_i{ }^{2 k}}-\lambda_1\right|=\left|\frac{\sum_{i=2}^n \alpha_i{ }^2 \lambda_i{ }^{2 k}\left(\lambda_i-\lambda_1\right)}{\sum_{i=1}^n \alpha_i{ }^2 \lambda_i{ }^{2 k}}\right| \\
+& \leqslant\left|\lambda_1-\lambda_n\right| \tan ^2\left(\theta_0\right)\left(\frac{\lambda_2}{\lambda_1}\right)^{2 k}
+\end{aligned}
+$$
+
+\problem (QR算法与幂法以及反幂法的关系)\\
+令$A_1=A$,对于$QR$迭代.
+$$
+A_k=Q_kR_k
+$$
+$$
+A_{k+1}=R_kQ_k
+$$
+（1）证明$A^k=Q^{(k)}R^{(k)}$,$A_{k+1}=Q^{(k)T}AQ^{(k)}$,其中$Q^{(k)}=Q_1\cdots Q_k$,$R^{(k)}=R_k\cdots R_1$\\
+（2）若$A$的特征值满足：$\left|\lambda_1\right|>\left|\lambda_2\right| \geq \cdots \geq\left|\lambda_n\right|$.说明$Q^{(k)}$第一列与最后一列分别按方向逼近$x_1$与$x_n$,$A_k$的第一列逼近于$\lambda_1e_1$,$A_{k}^T$的最后一列逼近于$\lambda_n e_n$ (这一问的结论与2012年考题稍有出入)
+
+证明:\\
+(1)略\\
+(2)
+\textbf{与幂法的关系}：\\
+$$
+A^ke_1=Q^{\left( k \right)}R^{\left( k \right)}e_1
+$$
+由于$R^{(k)}$为上三角阵，因此$$
+Q^{\left( k \right)}R^{\left( k \right)}e_1=Q^{\left( k \right)}r^{\left( k \right)}_{11}e_1=r_{11}^{\left( k \right)}Q^{\left( k \right)}e_1
+$$
+由幂法知$A^ke_1$按方向收敛于$x_1$,因此$Q^{(k)}$的第一列按方向收敛于$x_1$
+$$
+A_{k+1}\left( :,1 \right) =Q^{\left( k \right) T}Aq_{1}^{\left( k \right)}\rightarrow \lambda _1Q^{\left( k \right) T}q_{1}^{\left( k \right)}=\lambda _1e_1
+$$即 $A_{k+1}$ 的第一列的第一个元素收敛到 $\lambda_1$, 而其它元素都趋向于 0 , 收敛速度取决于 $\left|\lambda_2 / \lambda_1\right|$ 的大小.\\
+\textbf{与反幂法的关系:}\\
+$$
+AQ^{\left( k \right)}=Q^{\left( k \right)}A_{k+1}=Q^{\left( k \right)}Q_{k+1}R_{k+1}=Q^{\left( k+1 \right)}R_{k+1}
+$$
+$$
+Q^{\left( k+1 \right)}=AQ^{\left( k \right)}R_{k+1}^{-1}
+$$
+由于$Q^{\left( k+1 \right)}$与$Q^{\left( k \right)}$都是正交阵.
+$$
+Q^{\left( k+1 \right)}=\left( Q^{\left( k+1 \right) T} \right) ^{-1}=\left( R_{k+1}^{T}Q^{\left( k \right) T}A^T \right) ^{-1}=\left( A^T \right) ^{-1}Q^{\left( k \right)}R_{k+1}^{-T}
+$$
+观察等式两边矩阵的最后一列,$C_1$为某一个常数
+$$
+q_{n}^{\left( k+1 \right)}=c_1\left( A^{\top} \right) ^{-1}q_{n}^{\left( k \right)},
+$$
+以此类推可知：
+$$
+q_{n}^{\left( k+1 \right)}=c\left( A^{\top} \right) ^{-k}q_{1}^{\left( k \right)},
+$$
+由反幂法知$q_{n}^{\left( k+1 \right)}$按方向收敛于$x_n$.\\
+同样观察$A_{k+1}^{\top}$的最后一列即$A_{k+1}$的最后一行
+$$
+\left( A^{\top} \right) ^{-1}q_{n}^{\left( k+1 \right)}\rightarrow \lambda _{n}^{-1}q_{n}^{\left( k+1 \right)}
+$$
+$$
+A_{k+1}^{\top}\left( :,n \right) =Q^{\left( k \right) T}A^{\top}q_{n}^{\left( k \right)}\rightarrow \lambda _nQ^{\left( k \right) T}q_{n}^{\left( k \right)}=\lambda _ne_n
+$$
+
+\end{flushleft}
+\end{document}
